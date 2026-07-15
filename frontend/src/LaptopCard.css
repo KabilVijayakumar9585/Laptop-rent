@@ -1,0 +1,96 @@
+.laptop-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.laptop-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.laptop-card-image {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  background: var(--gray-100);
+}
+
+.laptop-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.availability-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.availability-badge.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.availability-badge.rented {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.laptop-card-body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.laptop-card-body h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+  color: var(--gray-800);
+}
+
+.laptop-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.spec {
+  background: var(--gray-100);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  color: var(--gray-600);
+}
+
+.price-info {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--success);
+  margin-bottom: 0.5rem;
+}
+
+.renter-info {
+  font-size: 0.85rem;
+  color: var(--gray-600);
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  background: #fef3c7;
+  border-radius: 4px;
+}
+
+.rent-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  width: 100%;
+}
