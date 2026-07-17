@@ -1,34 +1,20 @@
 import axios from 'axios'
 
-const api = axios.create({
-  baseURL: 'http://localhost:8000/api',
-})
+const api = axios.create({ baseURL: 'http://localhost:8000/api' })
 
-// ---- Laptops ----
-export const getLaptops = (available) => {
-  const params = available !== undefined ? { available } : {}
-  return api.get('/laptops', { params })
-}
-
+// Laptops
+export const getLaptops = (params = {}) => api.get('/laptops', { params })
 export const getLaptop = (id) => api.get(`/laptops/${id}`)
+export const createLaptop = (data) => api.post('/laptops', data)
+export const updateLaptop = (id, data) => api.put(`/laptops/${id}`, data)
+export const deleteLaptop = (id) => api.delete(`/laptops/${id}`)
 
-// ---- Rentals ----
-export const rentLaptop = (laptopId, renterName, renterEmail, renterPhone, renterAddress, rentalDays) =>
-  api.post('/rentals', {
-    laptop_id: laptopId,
-    renter_name: renterName,
-    renter_email: renterEmail,
-    renter_phone: renterPhone,
-    renter_address: renterAddress,
-    rental_days: rentalDays,
-  })
+// Rentals
+export const rentLaptop = (data) => api.post('/rent', data)
+export const returnLaptop = (id) => api.put(`/return/${id}`)
+export const getRentals = (params = {}) => api.get('/rentals', { params })
 
-export const returnLaptop = (rentalId) =>
-  api.put(`/rentals/${rentalId}/return`)
-
-export const getRentals = (activeOnly = false) => {
-  const params = activeOnly ? { active_only: true } : {}
-  return api.get('/rentals', { params })
-}
+// Dashboard
+export const getDashboard = () => api.get('/dashboard')
 
 export default api

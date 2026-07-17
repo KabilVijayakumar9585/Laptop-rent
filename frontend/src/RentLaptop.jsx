@@ -1,122 +1,84 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getLaptop, rentLaptop } from './api'
-import './RentLaptop.css'
 
-function RentLaptop() {
-  const { laptopId } = useParams()
+export default function RentLaptop() {
+  const { id } = useParams()
   const navigate = useNavigate()
   const [laptop, setLaptop] = useState(null)
-  const [renterName, setRenterName] = useState('')
-  const [renterEmail, setRenterEmail] = useState('')
-  const [renterPhone, setRenterPhone] = useState('')
-  const [renterAddress, setRenterAddress] = useState('')
-  const [rentalDays, setRentalDays] = useState(1)
+  const [form, setForm] = useState({
+    customer_name: '', email: '', phone: '', id_proof: 'Aadhaar', id_proof_number: '',
+    purpose: 'Work', organization: '', rental_date: new Date().toISOString().split('T')[0], rental_days: 1,
+  })
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState(null)
-  const [success, setSuccess] = useState(null)
-
-  const fetchLaptop = () => {
-    setLoading(true)
-    setError(null)
-    getLaptop(laptopId)
-      .then((res) => {
-        setLaptop(res.data)
-        if (!res.data.is_available) {
-          setError('This laptop is already rented.')
-        }
-      })
-      .catch((err) => setError(err.response?.data?.detail || err.message))
-      .finally(() => setLoading(false))
-  }
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchLaptop()
-  }, [laptopId])
+    getLaptop(id).then((r) => {
+      setLaptop(r.data)
+      if (!r.data.is_available) setError('This laptop is already rented.')
+    }).catch(() => setError('Failed to load laptop.')).finally(() => setLoading(false))
+  }, [id])
+
+  const total = laptop ? laptop.price_per_day * (form.rental_days || 1) : 0
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!renterName.trim() || !renterEmail.trim() || !renterPhone.trim() || !renterAddress.trim()) return
+    if (!form.customer_name || !form.email || !form.phone || !form.id_proof_number || !form.purpose) return
     setSubmitting(true)
-    setError(null)
-    rentLaptop(parseInt(laptopId), renterName.trim(), renterEmail.trim(), renterPhone.trim(), renterAddress.trim(), rentalDays)
-      .then((res) => {
-        setSuccess(`Successfully rented to ${renterName} for ₹${res.data.total_price}!`)
-        setTimeout(() => navigate('/'), 3000)
-      })
-      .catch((err) => setError(err.response?.data?.detail || err.message))
+    setError('')
+    rentLaptop({ laptop_id: parseInt(id), ...form, rental_days: parseInt(form.rental_days) })
+      .then(() => navigate('/history'))
+      .catch((err) => setError(err.response?.data?.detail || 'Booking failed'))
       .finally(() => setSubmitting(false))
   }
 
-  if (loading) return <div className="loading-state">Loading laptop details...</div>
+  const update = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
-  if (error && !laptop)
-    return (
-      <div className="error-state">
-        <p>{error}</p>
-        <Link to="/" className="btn-primary">Back to Browse</Link>
-      </div>
-    )
-
-  if (success)
-    return (
-      <div className="rent-form-container">
-        <div className="success-state">
-          <h2>✅ {success}</h2>
-          <p>Redirecting back to browse...</p>
-        </div>
-      </div>
-    )
-
-  const totalPrice = laptop ? laptop.price_per_day * rentalDays : 0
+  if (loading) return <div className="text-center py-12 text-gray-500">Loading...</div>
+  if (!laptop) return <div className="text-center py-12 text-red-500">Laptop not found</div>
 
   return (
-    <div className="rent-form-container">
-      <Link to="/" className="back-link">← Back to Browse</Link>
-      <h1>Rent Laptop</h1>
-      {error && <div className="inline-error">{error}</div>}
-      <div className="rent-form-card">
-        <div className="laptop-summary">
-          <img
-            src={laptop?.image_url || 'https://picsum.photos/seed/default/400/300'}
-            alt={`${laptop?.brand} ${laptop?.model}`}
-            onError={(e) => { e.target.src = 'https://picsum.photos/seed/fallback/400/300' }}
-          />
-          <div className="laptop-summary-info">
-            <h2>{laptop?.brand} {laptop?.model}</h2>
-            <p><strong>Processor:</strong> {laptop?.processor}</p>
-            <p><strong>RAM:</strong> {laptop?.ram_gb}GB</p>
-            <p><strong>Storage:</strong> {laptop?.storage}</p>
-            <p><strong>Rental Rate:</strong> <span className="price-highlight">₹{laptop?.price_per_day}/day</span></p>
-          </div>
+    <div className="max-w-2xl mx-auto px-4 py-8">
+      <Link to={`/laptops/${id}`} className="text-indigo-600 hover:underline text-sm mb-4 inline-block">← Back</Link>
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">Rent Laptop</h1>
+      {error && <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-sm">{error}</div>}
+
+      <div className="bg-white rounded-xl shadow p-4 mb-6 border border-gray-100 flex gap-4 items-center">
+        <img src={laptop.image_url} alt={laptop.model} className="w-24 h-24 rounded-lg object-cover" />
+        <div>
+          <h3 className="font-bold text-gray-800">{laptop.brand} {laptop.model}</h3>
+          <p className="text-xs text-gray-500">{laptop.processor} · {laptop.ram_gb}GB · {laptop.storage}</p>
+          <p className="text-green-600 font-bold text-lg">₹{laptop.price_per_day}<span className="text-sm text-gray-500">/day</span></p>
         </div>
-        <form onSubmit={handleSubmit} className="rent-form">
-          <h2>Your Details</h2>
-          <label htmlFor="renterName">Full Name *</label>
-          <input id="renterName" type="text" placeholder="Enter your full name" value={renterName} onChange={(e) => setRenterName(e.target.value)} required disabled={submitting} />
-
-          <label htmlFor="renterEmail">Email Address *</label>
-          <input id="renterEmail" type="email" placeholder="Enter your email" value={renterEmail} onChange={(e) => setRenterEmail(e.target.value)} required disabled={submitting} />
-
-          <label htmlFor="renterPhone">Phone Number *</label>
-          <input id="renterPhone" type="tel" placeholder="Enter your phone number" value={renterPhone} onChange={(e) => setRenterPhone(e.target.value)} required disabled={submitting} />
-
-          <label htmlFor="renterAddress">Address *</label>
-          <textarea id="renterAddress" placeholder="Enter your full address" value={renterAddress} onChange={(e) => setRenterAddress(e.target.value)} required disabled={submitting} rows="2" />
-
-          <h2>Rental Duration</h2>
-          <label htmlFor="rentalDays">Number of Days</label>
-          <input id="rentalDays" type="number" min="1" max="30" value={rentalDays} onChange={(e) => setRentalDays(parseInt(e.target.value) || 1)} required disabled={submitting} />
-          <p className="total-display">Total: <strong>₹{totalPrice}</strong> ({laptop?.price_per_day} × {rentalDays} days)</p>
-
-          <button type="submit" className="btn-primary" disabled={submitting || !renterName.trim() || !renterEmail.trim() || !renterPhone.trim() || !renterAddress.trim()}>
-            {submitting ? 'Renting...' : `Confirm Rental - ₹${totalPrice}`}
-          </button>
-        </form>
       </div>
+
+      <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow p-6 border border-gray-100 space-y-4">
+        <h2 className="font-bold text-lg border-b pb-2">Customer Information</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Full Name *</label><input required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="John Doe" value={form.customer_name} onChange={(e) => update('customer_name', e.target.value)} /></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Email *</label><input type="email" required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="john@email.com" value={form.email} onChange={(e) => update('email', e.target.value)} /></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Phone *</label><input type="tel" required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="9876543210" value={form.phone} onChange={(e) => update('phone', e.target.value)} /></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">ID Proof Type *</label><select className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" value={form.id_proof} onChange={(e) => update('id_proof', e.target.value)}><option>Aadhaar</option><option>PAN Card</option><option>Driving License</option><option>Voter ID</option><option>Passport</option></select></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">ID Proof Number *</label><input required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="XXXX-XXXX-XXXX" value={form.id_proof_number} onChange={(e) => update('id_proof_number', e.target.value)} /></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Purpose *</label><select className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" value={form.purpose} onChange={(e) => update('purpose', e.target.value)}><option>Work</option><option>Study</option><option>Gaming</option><option>Travel</option><option>Event</option><option>Other</option></select></div>
+          <div className="sm:col-span-2"><label className="block text-sm font-semibold text-gray-700 mb-1">Company / College (Optional)</label><input className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Organization name" value={form.organization} onChange={(e) => update('organization', e.target.value)} /></div>
+        </div>
+        <h2 className="font-bold text-lg border-b pt-2 pb-2">Rental Details</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Rental Date *</label><input type="date" required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" value={form.rental_date} onChange={(e) => update('rental_date', e.target.value)} /></div>
+          <div><label className="block text-sm font-semibold text-gray-700 mb-1">Number of Days *</label><input type="number" min="1" max="30" required className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" value={form.rental_days} onChange={(e) => update('rental_days', parseInt(e.target.value) || 1)} /></div>
+        </div>
+        <div className="bg-gray-50 p-4 rounded-lg text-center">
+          <p className="text-sm text-gray-600">Total Amount</p>
+          <p className="text-3xl font-bold text-green-600">₹{total}</p>
+          <p className="text-xs text-gray-400">₹{laptop.price_per_day} × {form.rental_days} days</p>
+        </div>
+        <button type="submit" disabled={submitting || !!error} className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white font-bold py-3 rounded-lg transition text-lg">
+          {submitting ? 'Processing...' : `Confirm Booking — ₹${total}`}
+        </button>
+      </form>
     </div>
   )
 }
-
-export default RentLaptop
